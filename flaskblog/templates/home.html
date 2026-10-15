@@ -75,6 +75,7 @@
     {% endif %}
 
     <!-- Pagination -->
+    {% if posts.pages > 1 %}
     <div class="pagination">
       {% for page_num in posts.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
         {% if page_num %}
@@ -85,6 +86,7 @@
         {% endif %}
       {% endfor %}
     </div>
+    {% endif %}
   </div>
 
   <!-- SIDEBAR -->

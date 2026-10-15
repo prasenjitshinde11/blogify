@@ -15,8 +15,8 @@ def test_register_creates_user(client):
         data={
             "username": "brandnew",
             "email": "brandnew@example.com",
-            "password": "secret",
-            "confirm_password": "secret",
+            "password": "secretpassword",
+            "confirm_password": "secretpassword",
         },
         follow_redirects=True,
     )
@@ -130,7 +130,7 @@ def test_reset_token_valid_updates_password(client, user):
     token = user.get_reset_token()
     resp = client.post(
         f"/reset_password/{token}",
-        data={"password": "newpass", "confirm_password": "newpass"},
+        data={"password": "newpassword", "confirm_password": "newpassword"},
         follow_redirects=True,
     )
     assert resp.status_code == 200

@@ -1,4 +1,23 @@
 import os
+import sys
+
+# Auto-activate the project virtualenv when run with the system Python.
+# subprocess.run keeps the process attached to the terminal so Ctrl+C
+# and all output work correctly on Windows.
+_base_dir = os.path.dirname(os.path.abspath(__file__))
+for _candidate in [
+    os.path.join(_base_dir, 'venv', 'Scripts', 'python.exe'),
+    os.path.join(_base_dir, 'venv', 'bin', 'python'),
+    os.path.join(_base_dir, '.venv', 'Scripts', 'python.exe'),
+    os.path.join(_base_dir, '.venv', 'bin', 'python'),
+]:
+    if os.path.exists(_candidate) and os.path.abspath(sys.executable).lower() != os.path.abspath(_candidate).lower():
+        import subprocess
+        try:
+            sys.exit(subprocess.run([_candidate] + sys.argv).returncode)
+        except KeyboardInterrupt:
+            sys.exit(0)
+
 
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flaskblog import create_app

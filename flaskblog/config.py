@@ -23,7 +23,9 @@ class Config:
     # ── Session / Cookie security ─────────────────────────────────────────────
     # On Render (HTTPS), the browser only sends cookies marked Secure.
     # SameSite=Lax prevents CSRF while still allowing normal navigation.
-    SESSION_COOKIE_SECURE   = os.environ.get('SESSION_COOKIE_SECURE', 'True').lower() == 'true'
+    # In local development (HTTP), Secure must be False or cookies will not be sent.
+    _is_render = os.environ.get('RENDER', '').lower() == 'true'
+    SESSION_COOKIE_SECURE   = os.environ.get('SESSION_COOKIE_SECURE', str(_is_render)).lower() == 'true'
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
 

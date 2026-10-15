@@ -1,7 +1,15 @@
 import importlib
 import os
+import dotenv
+import pytest
 
 import flaskblog.config as config_module
+
+
+@pytest.fixture(autouse=True)
+def isolated_dotenv(monkeypatch):
+    """Prevent reload_config() from re-reading .env during config tests."""
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: False)
 
 
 def reload_config():
@@ -32,13 +40,14 @@ def test_secret_key_from_env(monkeypatch):
     assert cfg.SECRET_KEY == "super-secret"
 
 
-def test_secret_key_fallback(monkeypatch):
+def test_secret_key_missing_raises_error(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
-    cfg = reload_config()
-    assert cfg.SECRET_KEY == "dev-fallback-change-in-production"
+    with pytest.raises(RuntimeError, match="SECRET_KEY environment variable is not set"):
+        reload_config()
 
 
 def test_mail_credentials_from_env(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "super-secret")
     monkeypatch.setenv("EMAIL_USER", "mailer@example.com")
     monkeypatch.setenv("EMAIL_PASS", "mailpass")
     cfg = reload_config()
@@ -47,10 +56,41 @@ def test_mail_credentials_from_env(monkeypatch):
 
 
 def test_mail_static_settings(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "super-secret")
+    monkeypatch.setenv("MAIL_SERVER", "smtp.gmail.com")
+    monkeypatch.setenv("MAIL_PORT", "587")
+    monkeypatch.setenv("MAIL_USE_TLS", "True")
     cfg = reload_config()
-    assert cfg.MAIL_SERVER == "smtp.googlemail.com"
+    assert cfg.MAIL_SERVER == "smtp.gmail.com"
     assert cfg.MAIL_PORT == 587
     assert cfg.MAIL_USE_TLS is True
+
+
+def test_mail_defaults_without_env(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "super-secret")
+    monkeypatch.delenv("MAIL_SERVER", raising=False)
+    monkeypatch.delenv("MAIL_PORT", raising=False)
+    monkeypatch.delenv("MAIL_USE_TLS", raising=False)
+    cfg = reload_config()
+    assert cfg.MAIL_SERVER == "sandbox.smtp.mailtrap.io"
+    assert cfg.MAIL_PORT == 2525
+    assert cfg.MAIL_USE_TLS is True
+
+
+def test_session_cookie_secure_render(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "super-secret")
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("SESSION_COOKIE_SECURE", raising=False)
+    cfg = reload_config()
+    assert cfg.SESSION_COOKIE_SECURE is True
+
+
+def test_session_cookie_secure_local_dev(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "super-secret")
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.delenv("SESSION_COOKIE_SECURE", raising=False)
+    cfg = reload_config()
+    assert cfg.SESSION_COOKIE_SECURE is False
 
 
 def teardown_module(module):
