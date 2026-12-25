@@ -10,4 +10,5 @@ Flask-Mail==0.9.1
 Pillow==12.3.0
 python-dotenv
 itsdangerous
-psycopg2-binary
+psycopg[binary]
+psycopg2-binary>=2.9.10
