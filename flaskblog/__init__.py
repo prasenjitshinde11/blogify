@@ -21,9 +21,9 @@ mail = Mail()
 
 
 
-def create_app():
+def create_app(config_class=Config):
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config_class)
 
     db.init_app(app)
     bcrypt.init_app(app)
@@ -42,15 +42,25 @@ def create_app():
     app.register_blueprint(main)
     app.register_blueprint(errors)
 
-    # Auto-run DB migrations on startup so the like table (and any future
-    # migrations) are applied automatically on Render without needing the
-    # paid Shell feature. Safe to run repeatedly — it is idempotent.
-    with app.app_context():
-        try:
-            upgrade()
-            logger.info("[BLOGIFY] flask db upgrade completed.")
-        except Exception as e:  # noqa: BLE001
-            logger.error("[BLOGIFY] flask db upgrade FAILED: %s", e)
+    # Auto-run DB migrations on startup so tables are created/updated
+    # automatically on Render without needing the paid Shell feature.
+    # Skipped in TESTING mode so tests use their isolated database.
+    if not app.config.get('TESTING'):
+        with app.app_context():
+            try:
+                upgrade()
+                app.logger.info("[BLOGIFY] flask db upgrade completed.")
+            except Exception as e:  # noqa: BLE001
+                app.logger.exception("[BLOGIFY] flask db upgrade FAILED: %s", e)
+
+            # Ensure all model tables exist even if alembic_version is stamped
+            # ahead of missing tables (e.g. an out-of-sync database).
+            # create_all() uses checkfirst=True and never modifies existing data.
+            try:
+                db.create_all()
+                app.logger.info("[BLOGIFY] db.create_all() check completed.")
+            except Exception as e:  # noqa: BLE001
+                app.logger.exception("[BLOGIFY] db.create_all() FAILED: %s", e)
 
     return app
 
