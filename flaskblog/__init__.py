@@ -1,4 +1,6 @@
 import logging
+import sys
+import traceback
 
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
@@ -49,18 +51,22 @@ def create_app(config_class=Config):
         with app.app_context():
             try:
                 upgrade()
-                app.logger.info("[BLOGIFY] flask db upgrade completed.")
+                print("[BLOGIFY] flask db upgrade completed.", file=sys.stderr, flush=True)
             except Exception as e:  # noqa: BLE001
-                app.logger.exception("[BLOGIFY] flask db upgrade FAILED: %s", e)
+                print(f"[BLOGIFY] flask db upgrade FAILED: {e}", file=sys.stderr, flush=True)
+                traceback.print_exc(file=sys.stderr)
+                sys.stderr.flush()
 
             # Ensure all model tables exist even if alembic_version is stamped
             # ahead of missing tables (e.g. an out-of-sync database).
             # create_all() uses checkfirst=True and never modifies existing data.
             try:
                 db.create_all()
-                app.logger.info("[BLOGIFY] db.create_all() check completed.")
+                print("[BLOGIFY] db.create_all() check completed.", file=sys.stderr, flush=True)
             except Exception as e:  # noqa: BLE001
-                app.logger.exception("[BLOGIFY] db.create_all() FAILED: %s", e)
+                print(f"[BLOGIFY] db.create_all() FAILED: {e}", file=sys.stderr, flush=True)
+                traceback.print_exc(file=sys.stderr)
+                sys.stderr.flush()
 
     return app
 
