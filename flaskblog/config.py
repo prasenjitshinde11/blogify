@@ -14,11 +14,20 @@ class Config:
             "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
         )
 
-    # Support DATABASE_URL from Render/Heroku; fix postgres:// prefix for SQLAlchemy
+    # Support DATABASE_URL from Render/Supabase/Heroku; fix postgres:// prefix for SQLAlchemy
     _db_url = os.environ.get('DATABASE_URL', 'sqlite:///site.db')
     if _db_url.startswith('postgres://'):
         _db_url = _db_url.replace('postgres://', 'postgresql://', 1)
+    if ('supabase.com' in _db_url or 'supabase.co' in _db_url) and 'sslmode=' not in _db_url:
+        _sep = '&' if '?' in _db_url else '?'
+        _db_url = f"{_db_url}{_sep}sslmode=require"
     SQLALCHEMY_DATABASE_URI = _db_url
+
+    # Prevent stale/dropped SSL connections on Supabase pooler & Render
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_pre_ping': True,
+        'pool_recycle': 300,
+    }
 
     # ── Session / Cookie security ─────────────────────────────────────────────
     # On Render (HTTPS), the browser only sends cookies marked Secure.
